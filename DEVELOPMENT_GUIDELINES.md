@@ -1,9 +1,9 @@
 # Flutter/Dart Enterprise Development Guidelines & AI Agent Directives
 
-> Synced from huubee/dev-guidelines v2.7.0 (commit d4a6991). Do not edit here; change the master and re-sync.
+> Synced from huubee/dev-guidelines v2.8.0 (commit 3f6ac10). Do not edit here; change the master and re-sync.
 
-> **Version:** 2.7.0  
-> **Date:** 2026-11-12  
+> **Version:** 2.8.0  
+> **Date:** 2026-11-28  
 > **Target Ecosystem:** Flutter 3.47.x stable (3.47.7, bundled Dart 3.13.5) | Dart 3.13.x  
 > **Status:** Mandatory Architecture & Coding Standard  
 > **Usage:** To be provided to human developers and autonomous/assisted AI coding agents (alongside the Product Requirements Document - PRD) at the inception and throughout the lifecycle of any Flutter/Dart project.
@@ -161,14 +161,14 @@ linter:
 
 System text scale is section 4.6. Mix, Remix, and a local Widgetbook are section 4.7. Neither section adds a shared visual theme.
 
-Prefer the standalone `material_ui` package over `package:flutter/material.dart` where the app's dependencies support it. `material_ui` exposes the same `ThemeData`, `ColorScheme`, and `ThemeExtension` API and is released independently of the Flutter SDK. Prefer `cupertino_ui` over `package:flutter/cupertino.dart` on the same terms.
+New apps import `package:material_ui/material_ui.dart` and `package:cupertino_ui/cupertino_ui.dart` from the first commit. An existing app keeps the in-framework libraries until the move in section 15.2. `material_ui` exposes the same `ThemeData`, `ColorScheme`, and `ThemeExtension` API and is released independently of the Flutter SDK.
 
 ```dart
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 ```
 
-Flutter 3.47 publishes `material_ui` and `cupertino_ui` so design libraries can ship without an SDK release. `package:flutter/material.dart` and `package:flutter/cupertino.dart` still run, and formal deprecation is scheduled for a later stable. Contributions to the in-framework copies were frozen in Flutter 3.44. Migrate with `dart fix --apply --code=migrate_design_widgets`. When a dependency still reads `Theme.of(context)` from the in-framework library, wrap the tree in `MaterialUiCompatibilityBridge`. The bridge does not fix public APIs that take or return in-framework types such as `ColorScheme`, `TextTheme`, or `ThemeExtension`; those packages have to move to `material_ui` first. Material and Cupertino localization delegates now live in those packages. `GlobalMaterialLocalizations.delegates` includes the Cupertino and Widgets delegates.
+Flutter 3.47 publishes `material_ui` and `cupertino_ui` so design libraries can ship without an SDK release. `package:flutter/material.dart` and `package:flutter/cupertino.dart` still run in an existing app until the move in section 15.2, and formal deprecation is scheduled for a later stable. Contributions to the in-framework copies were frozen in Flutter 3.44. Migrate with `dart fix --apply --code=migrate_design_widgets`. When a dependency still reads `Theme.of(context)` from the in-framework library, wrap the tree in `MaterialUiCompatibilityBridge`. The bridge does not fix public APIs that take or return in-framework types such as `ColorScheme`, `TextTheme`, or `ThemeExtension`; those packages have to move to `material_ui` first. Material and Cupertino localization delegates now live in those packages. `GlobalMaterialLocalizations.delegates` includes the Cupertino and Widgets delegates.
 
 ### 4.1 Central design tokens
 Define each color, size, space, radius, duration, breakpoint, and asset path once, in the central files from the rule above. Widget code uses those names.
@@ -273,7 +273,7 @@ Widget tests that lock this in are in section 10.2. A local Widgetbook catalogue
 
 This section follows the Flutter channel video [The new way to build custom design libraries with Flutter](https://www.youtube.com/watch?v=b-u0t5QF3XY) (Craig, Mix, and Widgetbook, published 2026-11-11).
 
-Mix and Remix are for a new app, and for a new primitive in that app's own design system. They are not a rewrite of an existing app. Apps that already depend on `package:material_ui` keep it. Section 4 still prefers `material_ui` and `cupertino_ui` over `package:flutter/material.dart` and `package:flutter/cupertino.dart` where dependencies allow. Adopting Mix does not mean leaving `material_ui`.
+Mix and Remix are for a new app, and for a new primitive in that app's own design system. They are not a rewrite of an existing app. Apps that already depend on `package:material_ui` keep it. Section 15.2 is the import rule for a new app and for moving an existing app. Adopting Mix does not mean leaving `material_ui`.
 
 **Mix** is the styling layer. A style is a value, separate from the widget tree, and it resolves with context: padding, color, radius, dark mode, hover. Stylers compose. A later call overrides the fields it sets and leaves the rest. Variants such as `onDark` and `onHovered` carry the states that would otherwise be conditionals in `build`. The app's tokens and stylers live in the central folder from section 4. A styler written beside a widget is still a hard-coded design value when it contains color, font, or dimension literals. Those literals stay in the token files.
 
@@ -550,6 +550,20 @@ testWidgets('screen does not overflow at text scale 2', (tester) async {
 ### 10.3 Integration Tests
 - End-to-end user journeys tested in the `integration_test/` directory, with the SDK package `integration_test` (not the older `flutter_driver` flow).
 
+### 10.4 Keeping the suite current
+
+GitHub does not run `flutter test` on pull requests. The full suite runs locally, or on the agent, on up-to-date `main`, right before every store or live deploy. That run is what stands between a change and a store or live release, so the suite stays trustworthy and stays fast. Sections 10.1 to 10.3 say what to test. This section says those tests stay true when the code changes.
+
+- A pull request that adds functionality adds tests for that functionality, in the same pull request.
+- A pull request that changes functionality updates the affected tests so they check the new behaviour. Change an assertion when the behaviour it checks has changed. Do not weaken a matcher, drop an `expect`, or loosen a fixture so that a failing test goes green.
+- A pull request that removes functionality deletes, in that same pull request, the tests, mocks, fakes, and fixtures that existed only for what was removed.
+- The pull request description names each test that was added, updated, or removed. Name the file and the test, or the group.
+- Every test asserts the behaviour. A check that a call does not throw, or that a widget is present, belongs only when that is the behaviour under test. The overflow pump in section 10.2 is one such case: `expect(tester.takeException(), isNull)` is the assertion. Do not add a second test that repeats a case already covered.
+- A skipped test (`skip: true` or `test.skip`) or a test left commented out stays only with an issue link or a `TODO` that says why it is out and what brings it back. Section 3.1 sets the `todo` lint to `ignore`, so the comment itself carries that reason.
+- Remove unused mocks, fakes, and fixtures, and remove tests that only exercise dead code.
+
+Before a large migration or refactor, for example a backend migration, and at least a few times a year, audit the suite for stale tests: behaviour that is gone, assertions that no longer match the code, and duplicates. `flutter test --coverage` is optional. Use it to spot code with no test and tests that add no unique coverage. The domain and data target in section 10.1 stays. Coverage does not replace an assertion, and the run is not a pull-request gate.
+
 ---
 
 ## 11. Documentation & Code Intent Comments
@@ -602,6 +616,8 @@ Flag on the Android toolchain line in that card: Flutter 3.47 still builds many 
 5. **Zero hard-coded design values:** Keep colors, user-facing strings, dimensions, spacing, radii, durations, breakpoints, and other magic values out of widgets. Read them from the app's theme, tokens, or l10n. User-facing strings go in gen-l10n ARB files (`flutter: generate: true`). Do not copy another app's palette, type scale, spacing, or breakpoints. See section 4.
 6. **System text scale:** Honour `MediaQuery.textScaler`. Do not set `TextScaler.noScaling`, `MediaQuery.withNoTextScaling`, or a scaler of 1.0 except the documented exception in section 4.6. Layout and the widget tests are sections 4.6 and 10.2.
 7. **Mix, Remix, Widgetbook:** Do not add them to an existing app unless the task says so. Do not invent a shared Mix theme, a shared Remix skin, or a Fluent UI house style. New apps follow section 4.7. Do not rewrite an app off `package:material_ui` in order to adopt Mix.
+8. **Keep tests current:** When a change adds, changes, or removes behaviour, update the suite in that same pull request. Section 10.4 is the rule. Name the tests in the pull request description.
+9. **Standalone Material and Cupertino:** New apps import `package:material_ui` and `package:cupertino_ui` only. An existing app moves in its own pull request. Section 15.2 is the rule. Do not mix that move with a feature or a release.
 
 ---
 
@@ -758,9 +774,9 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
-  # Standalone design libraries (Flutter 3.47+). Prefer these over
-  # package:flutter/material.dart where dependencies support it.
-  # Same ThemeData, ColorScheme, and ThemeExtension API. See section 4.
+  # Standalone design libraries (Flutter 3.47+). A new app imports these
+  # and does not import package:flutter/material.dart or
+  # package:flutter/cupertino.dart. See section 15.2.
   material_ui: ^1.7.0
   # cupertino_ui: ^1.1.3
 
@@ -817,7 +833,25 @@ flutter:
     - assets/vectors/
 ```
 
-### 15.2 WebAssembly for Flutter web
+### 15.2 Standalone `material_ui` and `cupertino_ui`
+
+Flutter ships Material and Cupertino as the standalone packages `package:material_ui` and `package:cupertino_ui`. A package that has moved returns `material_ui` types. Those values cannot be assigned to the types from `package:flutter/material.dart`. `flex_color_scheme` 9 returns `ThemeData`, `ThemeExtension`, and `CardThemeData` from `material_ui`. Section 4 names the imports, `dart fix --apply --code=migrate_design_widgets`, and `MaterialUiCompatibilityBridge`. The bridge does not fix a public API that takes or returns an in-framework `ColorScheme`, `TextTheme`, or `ThemeExtension`.
+
+Checked on pub.dev 2026-11-28: `flex_color_scheme` 9.0.0 depends on `material_ui` and `cupertino_ui`. Version 8.4.0 does not. `google_fonts` 9.0.0 depends on `material_ui`. Version 8.2.1 does not. Re-check the resolved version before pinning or moving.
+
+- **New apps.** Import `package:material_ui/material_ui.dart` and `package:cupertino_ui/cupertino_ui.dart` from the first commit. Do not import `package:flutter/material.dart` or `package:flutter/cupertino.dart`.
+- **Existing apps.** Move in one planned change: its own branch and pull request. Do not mix that change with a feature or a release. Make the move together with a large refactor or a backend migration, or after one. Run the stale-test audit in section 10.4 before that change. Prefer `dart fix --apply --code=migrate_design_widgets` when that fix covers the imports.
+- **Until the move.** Pin a package whose new major requires `material_ui`. Record the pin and the reason in a comment in `pubspec.yaml`.
+
+```yaml
+# Pinned below 9. flex_color_scheme 9 returns material_ui ThemeData,
+# which this app cannot assign until the section 15.2 move.
+flex_color_scheme: ^8.4.0
+```
+
+- **Before the move.** Check third-party packages that are still typed against `package:flutter/material.dart`. `google_fonts` is one to check. Leave the app on the in-framework imports while a resolved package still has to exchange `ThemeData`, `ThemeExtension`, or `CardThemeData` with `package:flutter/material.dart`.
+
+### 15.3 WebAssembly for Flutter web
 
 `flutter build web --wasm` and `flutter run -d chrome --wasm` are stable. The tool still emits a JavaScript build and uses it when the browser has no WasmGC. Multi-threaded rendering requires the server to send `Cross-Origin-Embedder-Policy: credentialless` (or `require-corp`) and `Cross-Origin-Opener-Policy: same-origin`.
 
