@@ -1,9 +1,9 @@
 # Flutter/Dart Enterprise Development Guidelines & AI Agent Directives
 
-> Synced from huubee/dev-guidelines v2.8.0 (commit 3f6ac10). Do not edit here; change the master and re-sync.
+> Synced from huubee/dev-guidelines v2.9.0 (commit 905f7b1). Do not edit here; change the master and re-sync.
 
-> **Version:** 2.8.0  
-> **Date:** 2026-11-28  
+> **Version:** 2.9.0  
+> **Date:** 2026-12-05  
 > **Target Ecosystem:** Flutter 3.47.x stable (3.47.7, bundled Dart 3.13.5) | Dart 3.13.x  
 > **Status:** Mandatory Architecture & Coding Standard  
 > **Usage:** To be provided to human developers and autonomous/assisted AI coding agents (alongside the Product Requirements Document - PRD) at the inception and throughout the lifecycle of any Flutter/Dart project.
@@ -26,7 +26,8 @@ Version history is in [CHANGELOG.md](https://github.com/huubee/dev-guidelines/bl
 13. [Modern Android Toolchain & Gradle/KGP Compatibility Policy](#13-modern-android-toolchain--gradlekgp-compatibility-policy)
 14. [MCP Server Ecosystem & Tool Integrations](#14-mcp-server-ecosystem--tool-integrations)
 15. [Project Bootstrap & Dependency Blueprint](#15-project-bootstrap--dependency-blueprint)
-16. [Project-specific exceptions](#16-project-specific-exceptions)
+16. [Static websites: build version stamp](#16-static-websites-build-version-stamp)
+17. [Project-specific exceptions](#17-project-specific-exceptions)
 
 ---
 
@@ -618,6 +619,7 @@ Flag on the Android toolchain line in that card: Flutter 3.47 still builds many 
 7. **Mix, Remix, Widgetbook:** Do not add them to an existing app unless the task says so. Do not invent a shared Mix theme, a shared Remix skin, or a Fluent UI house style. New apps follow section 4.7. Do not rewrite an app off `package:material_ui` in order to adopt Mix.
 8. **Keep tests current:** When a change adds, changes, or removes behaviour, update the suite in that same pull request. Section 10.4 is the rule. Name the tests in the pull request description.
 9. **Standalone Material and Cupertino:** New apps import `package:material_ui` and `package:cupertino_ui` only. An existing app moves in its own pull request. Section 15.2 is the rule. Do not mix that move with a feature or a release.
+10. **Static websites:** Every static site follows section 16. Stamp the build with `version.json` and a `build-version` meta tag. Do not skip the deploy check.
 
 ---
 
@@ -863,7 +865,84 @@ Browser limits, from the Flutter Wasm page: Chromium supports WasmGC. Firefox an
 
 ---
 
-## 16. Project-specific exceptions
+## 16. Static websites: build version stamp
+
+Every static site (Eleventy, Astro, and later ones) stamps the build so Hubèrt can confirm, after SFTP upload, that the new files are actually online. Apply this spec in the site repo. Do not invent extra fields or a visible version widget.
+
+### 16.1 Build data
+
+At build time, write `/version.json` in the output root (`dist/`, `_site/`, or whatever this repo uses):
+
+```json
+{
+  "site": "<domain>",
+  "version": "<package.json version>",
+  "commit": "<git short sha>",
+  "dirty": true,
+  "builtAt": "2026-12-05T16:40:12+01:00"
+}
+```
+
+- `commit` is `git rev-parse --short HEAD`. `dirty` is `true` when there are uncommitted changes. If git is not available, set `commit` to `"unknown"` and do not fail the build.
+- `builtAt` is ISO 8601 in `Europe/Amsterdam` with the offset (example above).
+- Read the values once in a single build-data module (Eleventy `src/_data/build.js`, or the Astro equivalent). Do not hard-code them in templates.
+
+### 16.2 Head meta
+
+Put the same info in every page's `<head>`:
+
+```html
+<meta name="build-version" content="<version>+<commit> <builtAt>">
+```
+
+Do not show it on the page by default. A tiny muted footer line is allowed only when the site already has a footer meta area. Use the site's own tokens and l10n for any visible text. Do not hard-code strings or colours.
+
+### 16.3 Cache
+
+`version.json` must not be cached. If the repo ships an `.htaccess`, add this under `mod_headers`:
+
+```apache
+<Files "version.json">
+  Header set Cache-Control "no-store"
+</Files>
+```
+
+Otherwise put that snippet in the deploy docs. Never edit a live server's `.htaccess`. Changes stay in the repo.
+
+### 16.4 Version bump
+
+Add an npm script `version:bump`, or document `npm version patch --no-git-tag-version`, so Hubèrt can raise the version before a release. Keep the existing `package.json` version and start from it.
+
+### 16.5 Check that a deploy is live
+
+Add a short beginner-friendly "Check that a deploy is live" section to the README or DEPLOY docs. After upload, open `https://<domain>/version.json` and compare it with the local git short SHA.
+
+On the Windows MSI, PowerShell:
+
+```powershell
+(Invoke-RestMethod https://<domain>/version.json)
+```
+
+Then compare the `commit` field with:
+
+```powershell
+git rev-parse --short HEAD
+```
+
+They must match (and `dirty` should be `false` for a release). If the JSON is old, the upload did not replace the live files.
+
+### 16.6 Tests and process
+
+- Tests must check that the build writes `version.json` with keys `site`, `version`, `commit`, `dirty`, and `builtAt`, and that the `build-version` meta tag is present. Use the repo's existing test setup. If it has none, add a minimal `node:test` script. Do not add a heavy test runner. Name the tests in the pull request description.
+- Feature branch plus pull request to `main`. Never push to `main`.
+- No new GitHub Actions.
+- Keep files small (about 250 lines max). Section 1.1 is the file-size target.
+- Stable dependency releases only. No new deps unless truly needed.
+- Run the build locally and paste the produced `version.json` into the pull request description.
+
+---
+
+## 17. Project-specific exceptions
 
 Each app repo keeps its own exceptions in its local copy of this file, or in a `GUIDELINES_EXCEPTIONS.md` next to that copy. Where those exceptions conflict with the general rules above, the app's exceptions win for that repo only.
 
