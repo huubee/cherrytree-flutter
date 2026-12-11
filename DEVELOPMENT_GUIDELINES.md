@@ -1,6 +1,6 @@
 # Flutter/Dart Enterprise Development Guidelines & AI Agent Directives
 
-> Synced from huubee/dev-guidelines v2.10.0 (commit 13540f2). Do not edit here; change the master and re-sync.
+> Synced from huubee/dev-guidelines v2.10.0 (commit 80072d1). Do not edit here; change the master and re-sync.
 
 > **Version:** 2.10.0  
 > **Date:** 2026-12-11  
