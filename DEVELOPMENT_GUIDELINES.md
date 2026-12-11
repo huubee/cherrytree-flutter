@@ -1,10 +1,10 @@
 # Flutter/Dart Enterprise Development Guidelines & AI Agent Directives
 
-> Synced from huubee/dev-guidelines v2.8.0 (commit 3f6ac10). Do not edit here; change the master and re-sync.
+> Synced from huubee/dev-guidelines v2.10.0 (commit 13540f2). Do not edit here; change the master and re-sync.
 
-> **Version:** 2.8.0  
-> **Date:** 2026-11-28  
-> **Target Ecosystem:** Flutter 3.47.x stable (3.47.7, bundled Dart 3.13.5) | Dart 3.13.x  
+> **Version:** 2.10.0  
+> **Date:** 2026-12-11  
+> **Target Ecosystem:** Newest stable at project start; never pre-releases. Example checked 2026-12-11: Flutter 3.50.x stable (3.50.3, bundled Dart 3.14.3) | Dart 3.14.x  
 > **Status:** Mandatory Architecture & Coding Standard  
 > **Usage:** To be provided to human developers and autonomous/assisted AI coding agents (alongside the Product Requirements Document - PRD) at the inception and throughout the lifecycle of any Flutter/Dart project.
 
@@ -25,8 +25,10 @@ Version history is in [CHANGELOG.md](https://github.com/huubee/dev-guidelines/bl
 12. [AI Agent Directives & Dependency Vetting Protocol](#12-ai-agent-directives--dependency-vetting-protocol)
 13. [Modern Android Toolchain & Gradle/KGP Compatibility Policy](#13-modern-android-toolchain--gradlekgp-compatibility-policy)
 14. [MCP Server Ecosystem & Tool Integrations](#14-mcp-server-ecosystem--tool-integrations)
+    - [14.2 Project kickoff: tools before code](#142-project-kickoff-tools-before-code)
 15. [Project Bootstrap & Dependency Blueprint](#15-project-bootstrap--dependency-blueprint)
-16. [Project-specific exceptions](#16-project-specific-exceptions)
+16. [Static websites: build version stamp](#16-static-websites-build-version-stamp)
+17. [Project-specific exceptions](#17-project-specific-exceptions)
 
 ---
 
@@ -142,10 +144,10 @@ linter:
 - **Records & Sealed Classes:** Use sealed class hierarchies for expressive algebraic data types (states, events, failures) and lightweight records for grouped return values.
 - **Never use `dynamic`:** Always use `Object?` if a type is truly unknown, followed by type narrowing or generic parameters.
 - **Trailing Commas:** Always include trailing commas on all multi-line parameter lists, argument lists, and widget trees to guarantee clean formatting.
-- **Primary constructors (Dart 3.13):** Declare fields and the main constructor in the declaration header (`class Point(final int x, final int y);`). Inside the body, a generative or factory constructor may omit the class name and use `new` or `factory` directly. Set the SDK lower bound to `^3.13.0` before using either form.
+- **Primary constructors (Dart 3.13):** Declare fields and the main constructor in the declaration header (`class Point(final int x, final int y);`). Inside the body, a generative or factory constructor may omit the class name and use `new` or `factory` directly. The feature has been stable since Dart 3.13. A new app sets the SDK lower bound to the current stable Dart line. On 2026-12-11 that is `^3.14.0` (Dart 3.14.3, bundled with Flutter 3.50.3).
 - **Parameter modifiers:** `final` and `var` are allowed only on declaring parameters (primary constructors). Using them on ordinary function, method, or in-body constructor parameters is a compile error. Use the `parameter_assignments` lint when the goal is "do not reassign this parameter."
 - **Dot shorthands (Dart 3.10) and null-aware elements (Dart 3.8):** Use dot shorthands for enum and static values when the type is already known, and null-aware elements (`?value`) in collections. Both are stable and are not optional style experiments.
-- **freezed 4:** The generator is 4.0.2 and supports primary constructors. Do not put `final` on parameters of an in-body freezed constructor; Dart 3.13 rejects that, and freezed 4 dropped it (this also means `@unfreezed` can no longer mark fields immutable that way). Declaring parameters on a primary constructor still use `final`. Depend on `freezed_annotation` 3.1.0, which is the annotation package freezed 4.0.2 pins, rather than a 4.x annotation package.
+- **freezed 4:** The generator is 4.0.3 (checked on pub.dev 2026-12-11) and supports primary constructors. Do not put `final` on parameters of an in-body freezed constructor; Dart 3.13 rejects that, and freezed 4 dropped it (this also means `@unfreezed` can no longer mark fields immutable that way). Declaring parameters on a primary constructor still use `final`. Depend on `freezed_annotation` 3.1.0. freezed 4.0.3 pins that annotation package at 3.1.0, so a 4.x annotation package is the wrong dependency.
 
 ---
 
@@ -168,7 +170,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 ```
 
-Flutter 3.47 publishes `material_ui` and `cupertino_ui` so design libraries can ship without an SDK release. `package:flutter/material.dart` and `package:flutter/cupertino.dart` still run in an existing app until the move in section 15.2, and formal deprecation is scheduled for a later stable. Contributions to the in-framework copies were frozen in Flutter 3.44. Migrate with `dart fix --apply --code=migrate_design_widgets`. When a dependency still reads `Theme.of(context)` from the in-framework library, wrap the tree in `MaterialUiCompatibilityBridge`. The bridge does not fix public APIs that take or return in-framework types such as `ColorScheme`, `TextTheme`, or `ThemeExtension`; those packages have to move to `material_ui` first. Material and Cupertino localization delegates now live in those packages. `GlobalMaterialLocalizations.delegates` includes the Cupertino and Widgets delegates.
+Flutter 3.47 published `material_ui` and `cupertino_ui` so design libraries can ship without an SDK release. Flutter 3.50 deprecates the in-framework libraries. On tag 3.50.3 both `package:flutter/material.dart` and `package:flutter/cupertino.dart` carry a library-level `@Deprecated` (message: use `package:material_ui` / `package:cupertino_ui` instead; deprecated after v3.47.0-0.0.pre). Importing them makes the analyzer report `deprecated_member_use`. They still run in an existing app until the move in section 15.2. Contributions to the in-framework copies were frozen in Flutter 3.44. Migrate with `dart fix --apply --code=migrate_design_widgets`. That fix code is the data-driven migration in the `material_ui` README (`flutter/packages`) and on the [Flutter migration page](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui) (checked 2026-12-11). When a dependency still reads `Theme.of(context)` from the in-framework library, wrap the tree in `MaterialUiCompatibilityBridge`. The bridge does not fix public APIs that take or return in-framework types such as `ColorScheme`, `TextTheme`, or `ThemeExtension`; those packages have to move to `material_ui` first. Material and Cupertino localization delegates now live in those packages. `GlobalMaterialLocalizations.delegates` includes the Cupertino and Widgets delegates.
 
 ### 4.1 Central design tokens
 Define each color, size, space, radius, duration, breakpoint, and asset path once, in the central files from the rule above. Widget code uses those names.
@@ -277,11 +279,11 @@ Mix and Remix are for a new app, and for a new primitive in that app's own desig
 
 **Mix** is the styling layer. A style is a value, separate from the widget tree, and it resolves with context: padding, color, radius, dark mode, hover. Stylers compose. A later call overrides the fields it sets and leaves the rest. Variants such as `onDark` and `onHovered` carry the states that would otherwise be conditionals in `build`. The app's tokens and stylers live in the central folder from section 4. A styler written beside a widget is still a hard-coded design value when it contains color, font, or dimension literals. Those literals stay in the token files.
 
-Checked on pub.dev 2026-11-12: `mix` 2.4.0 is stable. Its pubspec requires Dart `>=3.12.0 <4.0.0` and Flutter `>=3.44.0`. The Flutter 3.47 / Dart 3.13 baseline in this document satisfies that. The [getting-started](https://fluttermix.com/mix/docs/overview/getting-started/) page on that date listed the same SDK floor and showed a sample pin of `mix: ^2.3.1`, which is behind 2.4.0. The pubspec of the version you add is the constraint. Verify current versions before locking a new app. Docs: [Styling](https://fluttermix.com/mix/docs/guides/styling/), [dynamic styling](https://fluttermix.com/mix/docs/guides/dynamic-styling/), [design tokens](https://fluttermix.com/mix/docs/guides/design-token/). Package: [mix](https://pub.dev/packages/mix). The video's short link [g.dev/flutter/mix](https://g.dev/flutter/mix) resolved to that pub.dev page. Source: [btwld/mix](https://github.com/btwld/mix).
+Checked on pub.dev 2026-12-11: `mix` 2.5.0 is the newest stable (published 2026-11-23). Its pubspec requires Dart `>=3.12.0 <4.0.0` and Flutter `>=3.44.0`. The Flutter 3.50 / Dart 3.14 line in this document satisfies that. Take the newest stable at project start, and skip pre-releases. The pubspec of the version you add is the constraint. Docs: [Styling](https://fluttermix.com/mix/docs/guides/styling/), [dynamic styling](https://fluttermix.com/mix/docs/guides/dynamic-styling/), [design tokens](https://fluttermix.com/mix/docs/guides/design-token/). Package: [mix](https://pub.dev/packages/mix). The video's short link [g.dev/flutter/mix](https://g.dev/flutter/mix) resolved to that pub.dev page. Source: [btwld/mix](https://github.com/btwld/mix).
 
 **Remix** is the component layer on Mix. The component supplies interaction, focus, and accessibility. The look is a Mix styler the app owns. Remix is built on Naked UI's unstyled primitives, which sit on Flutter raw widgets. [`RawMenuAnchor`](https://api.flutter.dev/flutter/widgets/RawMenuAnchor-class.html) is one of those widgets: it anchors a menu overlay, and the API docs say it does not manage semantics or focus. The component on top of it does. Remix does not require `MaterialApp`. Flutter has moved Material and Cupertino out of the framework into `material_ui` and `cupertino_ui` ([migration](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui), and section 4). For a custom look, prefer raw widgets plus the app's own styles. Restyling Material widgets to fight the brand is the path this section avoids. An existing Material screen can stay on `material_ui` until that screen is actually rebuilt.
 
-Checked on pub.dev 2026-11-12: `remix` 1.0.0-rc.2 (published 2026-11-11) is a release candidate, not a stable. It requires Dart `>=3.12.0 <4.0.0` and Flutter `>=3.44.0`, and it depends on `mix` ^2.3.1 and `naked_ui` ^2.0.0-rc.1. `flutter pub add remix` resolves the latest stable, which is still `remix` 0.2.0 (2026-04-15), an older publish of the same package. Do not treat 0.2.0 as the 1.0 line from the video. Verify current versions before adding the package. A new app takes the current stable 1.x when one exists. Until then it may use the current 1.0 pre-release, and it names that version in the app README so the next upgrade is visible. The app depends on `remix`. It does not add a direct `naked_ui` dependency for ordinary screens. Docs: [Remix](https://docs.page/btwld/remix). Package: [remix](https://pub.dev/packages/remix). Source: [btwld/remix](https://github.com/btwld/remix).
+Checked on pub.dev 2026-12-11: the newest stable `remix` is still 0.2.0 (published 2026-04-15). `flutter pub add remix` resolves that stable. The 1.0 line is still a pre-release. The newest publish is `remix` 1.0.0-rc.7 (2026-11-25). It requires Dart `>=3.12.0 <4.0.0` and Flutter `>=3.44.0`, and it depends on `mix` ^2.5.0 and `naked_ui` ^2.0.0-rc.4. 0.2.0 is an older publish of the same package, so it is the wrong stand-in for the 1.0 line from the video. The header rule is newest stable, and pre-releases stay off a new app. Remix 1.x has no stable yet, so this section is the one exception: a new app may depend on the current 1.0 pre-release, and the app README names that exact version so the next upgrade is visible. When a stable 1.x exists, the app takes that stable. The app depends on `remix`. Ordinary screens do not add a direct `naked_ui` dependency. Docs: [Remix](https://docs.page/btwld/remix). Package: [remix](https://pub.dev/packages/remix). Source: [btwld/remix](https://github.com/btwld/remix).
 
 **Own look.** Each app owns its Mix tokens and stylers. There is no shared Mix theme and no shared Remix skin across apps. This document does not prescribe Fluent UI. Remix's published presets (`vanilla`, `fortal`, `heroui`) are starter files one app may copy into its own tree. They are not a house style, and this document does not require them. Copied preset files become that app's tokens and follow section 4.
 
@@ -293,9 +295,9 @@ Adding `mix`, `remix`, or `widgetbook` for the uses in this section is already a
 - Brightness: light and dark. Dark applies when the app has a dark scheme.
 - Text scale: 1.0, 1.5, and 2.0.
 
-Checked on pub.dev 2026-11-12. Stable `widgetbook` is 3.25.0 (published 2026-06-25). It requires Dart `>=3.10.0 <4.0.0` and Flutter `>=3.44.0`. On that line the three axes are addons: [`LocalizationAddon`](https://docs.widgetbook.io/addons/localization-addon), [`MaterialThemeAddon`](https://docs.widgetbook.io/addons/theme-addon) (or `ThemeAddon` when the app does not use `ThemeData`), and [`TextScaleAddon`](https://docs.widgetbook.io/addons/text-scale-addon). In 3.25.0, `TextScaleAddon` defaults to a slider from 0.5 to 2.0, which includes 1.0, 1.5, and 2.0. The `scales` list on that constructor is deprecated. Keep the default max at 2.0 or higher so 2.0 stays selectable.
+Checked on pub.dev 2026-12-11. Stable `widgetbook` is still 3.25.0 (published 2026-06-25). It requires Dart `>=3.10.0 <4.0.0` and Flutter `>=3.44.0`. On that line the three axes are addons: [`LocalizationAddon`](https://docs.widgetbook.io/addons/localization-addon), [`MaterialThemeAddon`](https://docs.widgetbook.io/addons/theme-addon) (or `ThemeAddon` when the app does not use `ThemeData`), and [`TextScaleAddon`](https://docs.widgetbook.io/addons/text-scale-addon). In 3.25.0, `TextScaleAddon` defaults to a slider from 0.5 to 2.0, which includes 1.0, 1.5, and 2.0. The `scales` list on that constructor is deprecated. Keep the default max at 2.0 or higher so 2.0 stays selectable.
 
-Widgetbook 4 (Story, Args, Modes, and `build_runner`) is still beta. Checked 2026-11-12: the newest publish is `widgetbook` 4.0.0-beta.15 (2026-11-02). There is no stable 4.0.0. The v4 docs say the beta may be unstable and that API-defining changes can still land in minor releases ([What's new in Widgetbook 4?](https://docs.widgetbook.io/~v4/whats-new-in-v4)). On that beta the same three axes are `LocaleMode`, `MaterialThemeMode`, and `TextScaleMode`. Those names are the beta API, not a pin. The beta package registers its own `build_runner` builders (`story_builder` in its `build.yaml`). It does not use the separate `widgetbook_generator` package. The newest `widgetbook_generator` 4 publish checked was 4.0.0-alpha.4 (2025-11-21), which is older than 4.0.0-beta.15 and is not the generator to add beside it. Prefer the current stable 3.x line until 4.0.0 is stable. On 2026-11-12 that stable was `widgetbook` 3.25.0 with `widgetbook_generator` 3.24.0 and `widgetbook_annotation` 3.11.0. When 4.0.0 is stable, move the catalogue onto Modes and keep the three axes. Verify current versions on [pub.dev](https://pub.dev/packages/widgetbook) before locking. Do not copy the numbers in this section into a pubspec without that check.
+Widgetbook 4 (Story, Args, Modes, and `build_runner`) is still beta. Checked 2026-12-11: the newest publish is `widgetbook` 4.0.0-beta.16 (2026-12-10). There is no stable 4.0.0. The v4 docs say the beta may be unstable and that API-defining changes can still land in minor releases ([What's new in Widgetbook 4?](https://docs.widgetbook.io/~v4/whats-new-in-v4)). On that beta the same three axes are `LocaleMode`, `MaterialThemeMode`, and `TextScaleMode`. Those names are the beta API. The header rule skips pre-releases, so a new app stays on the stable 3.x line until 4.0.0 is stable. The beta package registers its own `build_runner` builders (`story_builder` in its `build.yaml`). It does not use the separate `widgetbook_generator` package. The newest `widgetbook_generator` 4 publish checked was 4.0.0-alpha.4 (2025-11-21), which is older than 4.0.0-beta.16 and is not the generator to add beside it. On 2026-12-11 the stable set is `widgetbook` 3.25.0 with `widgetbook_generator` 3.24.0 and `widgetbook_annotation` 3.11.0. When 4.0.0 is stable, move the catalogue onto Modes and keep the three axes. Verify current versions on [pub.dev](https://pub.dev/packages/widgetbook) before locking.
 
 Widgetbook Cloud is a hosted review. It is optional, and it is not required to meet this section. Docs: [Widgetbook Cloud](https://docs.widgetbook.io/cloud). The video's short link [g.dev/flutter/widgetbook-cloud](https://g.dev/flutter/widgetbook-cloud) resolved to the product site, [widgetbook.io/cloud](https://www.widgetbook.io/cloud).
 
@@ -320,7 +322,7 @@ The team supports three standardized state management paradigms. The specific se
 
 ### 5.1 Riverpod Implementation Standard
 
-Current stable line, checked 2026-10-16: `flutter_riverpod` 3.4.3, `riverpod_annotation` 4.0.7, `riverpod_generator` 4.0.9. The annotation and generator packages are major 4 while `flutter_riverpod` is major 3. Pin them as a set; do not "correct" the annotation package down to 3.x.
+Current stable line, checked on pub.dev 2026-12-11: `flutter_riverpod` 3.5.0, `riverpod_annotation` 4.0.8, `riverpod_generator` 4.0.10. The annotation and generator packages are major 4 while `flutter_riverpod` is major 3. Pin them as a set. The annotation package stays on major 4. `flutter_riverpod` 3.5.0 depends on `material_ui` ^1.0.0. A new app, which imports `material_ui` from the first commit, takes 3.5.0. An existing app that still imports `package:flutter/material.dart` pins `flutter_riverpod: ^3.4.3` until the section 15.2 move. 3.4.3 is the last 3.x publish that does not depend on `material_ui` (checked 2026-12-11).
 
 Riverpod 3 API rules that override older samples:
 
@@ -356,9 +358,9 @@ class AuthController extends _$AuthController {
 
 ### 5.2 Bloc & BlocSignals Implementation Standard
 
-`flutter_bloc` 9.1.1 and `bloc` 9.2.1 are the current stables. The 9.0 event and `Cubit` model below is unchanged. `bloc_test` is at 10.0.0 and still targets `bloc` ^9.
+`flutter_bloc` 9.1.3, `bloc` 9.2.3, and `bloc_test` 10.0.2 are the current stables, checked on pub.dev 2026-12-11. All three require Dart `^3.14.0`, which matches a new app on the Dart 3.14 line. The 9.0 event and `Cubit` model below is unchanged.
 
-`bloc_signals` 1.7.0, `bloc_signals_flutter` 1.5.0, and `bloc_signals_test` 1.0.3 were published on 2026-10-11. Confirm `CubitSignal` / `BlocSignal` against that release before copying the names below into an app; this revision did not re-audit the 1.7 API line by line.
+`bloc_signals` 1.11.0 and `bloc_signals_test` 1.1.1 were published on 2026-12-08. `bloc_signals_flutter` 1.6.2 was published on 2026-12-11. Confirm `CubitSignal` / `BlocSignal` against that release before copying the names below into an app. This revision did not re-audit the 1.11 API line by line.
 
 When using **Bloc**:
 - Subclass `Bloc<Event, State>` for multi-event state machines or `Cubit<State>` for simpler controller domains.
@@ -374,7 +376,7 @@ When using **BlocSignals**:
 
 ### 6.1 Declarative Navigation with `go_router`
 
-`go_router` 18.1.0 requires Flutter >=3.44 and Dart ^3.12. `go_router_builder` 4.5.0 generates the typed routes. Version 18.0.0 moved go_router onto `material_ui` and `cupertino_ui`, so a route screen that still imports `package:flutter/material.dart` will not type-check against go_router 18 widgets. `context.goNamed` and `context.pushNamed` stay the navigation calls.
+`go_router` 18.2.0 (checked on pub.dev 2026-12-11) requires Flutter >=3.44 and Dart ^3.12, and it depends on `material_ui` and `cupertino_ui`. `go_router_builder` 4.5.4 generates the typed routes and requires Flutter >=3.47 and Dart ^3.13. Version 18.0.0 moved go_router onto `material_ui` and `cupertino_ui`, so a route screen that still imports `package:flutter/material.dart` will not type-check against go_router 18 widgets. A new app imports `material_ui` from the first commit, so it takes the current stable. `context.goNamed` and `context.pushNamed` stay the navigation calls.
 
 - Centralize routing configuration in `lib/app/routes/app_router.dart`.
 - Use **typed routes** (`go_router_builder`) or defined constant route paths.
@@ -410,11 +412,11 @@ abstract final class AppRoutes {
 - Return functional `Result<T, Failure>` or `Either<Failure, T>` (via `fpdart`) to make failure states explicit.
 
 ### 7.2 Local Storage Strategy
-- **Key-Value & Encrypted Secrets:** Use `flutter_secure_storage` for tokens, refresh keys, and private identifiers. Current stable is 11.2.0. Version 11.0.0 removed the cipher options deprecated in v10 and raised Android minSdk to 24, which matches the Flutter 3.47 template. An existing app still on v9 must migrate through v10 before moving to v11, or previously stored values become unreadable. A new app starts on 11.2.0.
+- **Key-Value & Encrypted Secrets:** Use `flutter_secure_storage` for tokens, refresh keys, and private identifiers. Current stable is 11.2.0 (still the newest on pub.dev 2026-12-11). Version 11.0.0 removed the cipher options deprecated in v10 and raised Android minSdk to 24, which matches the Flutter 3.50.3 template. An existing app still on v9 must migrate through v10 before moving to v11, or previously stored values become unreadable. A new app starts on the newest stable. On 2026-12-11 that is 11.2.0.
 - **Structured Relational/NoSQL Cache:** Use Drift, HiveCE, or Isar for local offline caching.
-  - Drift is still major 2. Current is 2.35.2. Drift 2.35.0 removed the `dart:html` `PortToChannel` extension. On web, use the `WebPortToChannel` extension on `MessagePort` from `package:web`.
-  - `hive_ce` 2.22.0 is the current HiveCE release.
-  - The original `isar` package (3.1.0+1) constrains the SDK to Dart 2 and does not resolve. If a project chooses Isar, use `isar_community` (3.4.1) instead. This is a compatibility flag, not a ban on the Isar-shaped API.
+  - Drift is still major 2. Current is 2.36.0 (published 2026-12-09). Drift 2.35.0 removed the `dart:html` `PortToChannel` extension. On web, use the `WebPortToChannel` extension on `MessagePort` from `package:web`.
+  - `hive_ce` 2.25.0 is the current HiveCE release (published 2026-12-10).
+  - The original `isar` package (3.1.0+1, last published 2023-04-25) constrains the SDK to Dart 2 and does not resolve. If a project chooses Isar, use `isar_community` (3.4.1) instead. This is a compatibility flag, not a ban on the Isar-shaped API.
 - Enforce cache-first or network-first policies cleanly within repository implementations.
 
 ---
@@ -606,7 +608,7 @@ When AI agents (Claude, GPT, Gemini, Cursor, Copilot, Windsurf) scaffold, write,
    - **Decision Required:** Human developer confirmation needed before updating `pubspec.yaml`.
    ```
 
-Flag on the Android toolchain line in that card: Flutter 3.47 still builds many plugins that apply the Kotlin Gradle Plugin, with `android.builtInKotlin=false`. Record whether the plugin has migrated. Do not treat a not-yet-migrated plugin as an automatic reject while Flutter's temporary KGP support is in place. See section 13.2.
+Flag on the Android toolchain line in that card: the Flutter 3.50.3 template still builds with `android.builtInKotlin=false`, and many plugins still apply the Kotlin Gradle Plugin. Record whether the plugin has migrated. A plugin that has not migrated yet is recorded, and it is rejected for this reason only when it is also unmaintained and blocks a project that is ready to turn built-in Kotlin on. See section 13.2.
 
 ### 12.2 Operational AI Coding Rules
 1. **Consult PRD & Guidelines First:** Never invent unapproved business logic or substitute architecture without confirmation.
@@ -618,6 +620,8 @@ Flag on the Android toolchain line in that card: Flutter 3.47 still builds many 
 7. **Mix, Remix, Widgetbook:** Do not add them to an existing app unless the task says so. Do not invent a shared Mix theme, a shared Remix skin, or a Fluent UI house style. New apps follow section 4.7. Do not rewrite an app off `package:material_ui` in order to adopt Mix.
 8. **Keep tests current:** When a change adds, changes, or removes behaviour, update the suite in that same pull request. Section 10.4 is the rule. Name the tests in the pull request description.
 9. **Standalone Material and Cupertino:** New apps import `package:material_ui` and `package:cupertino_ui` only. An existing app moves in its own pull request. Section 15.2 is the rule. Do not mix that move with a feature or a release.
+10. **Static websites:** Every static site follows section 16. Stamp the build with `version.json` and a `build-version` meta tag. Do not skip the deploy check.
+11. **Tools before code:** Before prompt 1 and the first commit, and again at the start of a new phase, complete section 14.2. Use the MCP servers, skills, rules, and models recorded for that project. Keep a single Dart MCP server, the one the kickoff record enabled.
 
 ---
 
@@ -627,22 +631,22 @@ To prevent build failures, deprecation notices, and unmaintained dependency lock
 
 ### 13.1 Mandatory Toolchain Baselines
 
-Match the Flutter 3.47.7 app template. On 2026-10-16, Android's latest AGP is 9.4.1 (the 9.4 line wants Gradle 9.6.0) and Kotlin's latest stable is 2.4.21. `gradle_utils.dart` on the 3.47.7 tag sets the template to the versions below and sets `maxKnownAndSupportedKgpVersion` to 2.4.0. Stay on that template until a newer Flutter stable raises it.
+Match the current Flutter stable app template. Checked on tag 3.50.3 (2026-12-11): `gradle_utils.dart` sets the versions below, `maxKnownAndSupportedKgpVersion` to 2.4.20, and `maxKnownAndSupportedAgpVersion` to 9.4. Stay on those template versions. A newer AGP or KGP waits until a newer Flutter stable raises the template.
 
-- **Gradle:** 9.3.1 (`android/gradle/wrapper/gradle-wrapper.properties`).
-- **Android Gradle Plugin (AGP):** 9.1.0.
-- **Kotlin Gradle Plugin (KGP):** 2.4.0, for as long as the app still applies KGP. See section 13.2 before removing it.
-- **Java:** 17. Gradle 9's minimum is 17.
+- **Gradle:** 9.5.0 (`android/gradle/wrapper/gradle-wrapper.properties`). That is `templateDefaultGradleVersion` on tag 3.50.3.
+- **Android Gradle Plugin (AGP):** 9.3.1.
+- **Kotlin Gradle Plugin (KGP):** 2.4.20, for as long as the app still applies KGP. See section 13.2 before removing it.
+- **Java:** 17. Gradle 9's minimum is 17. While the app module still applies KGP, set `JvmTarget.JVM_17`.
 - **SDK levels:** compileSdk 36, targetSdk 36, minSdk 24. AGP 9 removed the `compileSdkVersion` property; set `compileSdk`.
-- **NDK:** 28.2.13676358 (r28), which is what the Flutter template uses for 16 KB page alignment.
+- **NDK:** 28.2.13676358 (r28), which is what the Flutter 3.50.3 template uses for 16 KB page alignment.
 - **Declarative plugins block:** Use the Kotlin DSL plugins block in `android/settings.gradle.kts`. Do not inject AGP with a legacy `classpath` line in `build.gradle`.
 
 ```kotlin
-// android/settings.gradle.kts — Flutter 3.47 template
+// android/settings.gradle.kts — Flutter 3.50.3 template
 plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
-    id("com.android.application") version "9.1.0" apply false
-    id("org.jetbrains.kotlin.android") version "2.4.0" apply false
+    id("com.android.application") version "9.3.1" apply false
+    id("org.jetbrains.kotlin.android") version "2.4.20" apply false
 }
 ```
 
@@ -650,19 +654,19 @@ plugins {
 
 ### 13.2 Built-in Kotlin Support & Legacy Plugin Ban
 
-**Current status (Flutter 3.47).** AGP 9 enables built-in Kotlin by default on native Android projects, which means those projects stop applying `org.jetbrains.kotlin.android`. Flutter does not follow that default yet:
+**Current status (Flutter 3.50.3).** AGP 9 enables built-in Kotlin by default on native Android projects, which means those projects stop applying `org.jetbrains.kotlin.android`. The Flutter app template does not follow that default yet. Checked on the 3.50.3 template files:
 
 - Flutter 3.44 can build AGP 9 only with `android.builtInKotlin=false`.
-- Flutter 3.47 can set `android.builtInKotlin=true` after the app module and every Flutter plugin have migrated.
-- The Flutter migrator still writes `android.builtInKotlin=false` and `android.newDsl=false` into `gradle.properties`.
-- The 3.47 template still applies `org.jetbrains.kotlin.android` in `settings.gradle.kts`.
-- Apps that do not apply KGP at all should not be migrated to built-in Kotlin. They only need `android.newDsl=false` until the new DSL is the default they actually use.
+- From Flutter 3.47 on, an app can set `android.builtInKotlin=true` after the app module and every Flutter plugin have migrated.
+- The 3.50.3 template still ships `android.builtInKotlin=false` and `android.newDsl=false` in `gradle.properties`.
+- The 3.50.3 template still applies `org.jetbrains.kotlin.android` in `settings.gradle.kts`.
+- Apps that do not apply KGP at all stay off built-in Kotlin. They keep `android.newDsl=false` until the new DSL is the default they actually use.
 
 Enable built-in Kotlin by removing `kotlin-android` from the app module, replacing `kotlinOptions` with `kotlin.compilerOptions`, and then setting `android.builtInKotlin=true`. If `flutter run` fails on an unmigrated plugin, turn the flag back off and keep KGP until that plugin ships a migration. Flutter has said the temporary KGP support will be removed later.
 
-The rules below are the target. The status note above qualifies them: a plugin that still applies KGP is not an automatic reject on Flutter 3.47.
+The rules below are the target. The status note above qualifies them: a plugin that still applies KGP is recorded on Flutter 3.50.3, and it is an automatic reject only when it is also unmaintained and blocks turning built-in Kotlin on.
 
-1. **Zero Legacy KGP Dependency Acceptance (target):** At the start of a project and when adding packages, prefer plugins that do not imperatively apply the legacy Kotlin Gradle Plugin (`apply plugin: 'kotlin-android'`) in their native Android module. Flag, not a hard reject today: Flutter 3.47 still builds those plugins while `android.builtInKotlin=false`. Reject a plugin for this reason when it is also unmaintained and blocks a project that is ready to turn built-in Kotlin on.
+1. **Zero Legacy KGP Dependency Acceptance (target):** At the start of a project and when adding packages, prefer plugins that do not imperatively apply the legacy Kotlin Gradle Plugin (`apply plugin: 'kotlin-android'`) in their native Android module. Flag, and keep the plugin, while the Flutter 3.50.3 template still builds with `android.builtInKotlin=false`. Reject a plugin for this reason when it is also unmaintained and blocks a project that is ready to turn built-in Kotlin on.
 2. **Built-in Kotlin Adherence (target):** Prefer plugins that support Flutter's **Built-in Kotlin** architecture ([migration guide for app developers](https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-app-developers)). Do not set `android.builtInKotlin=true` until every plugin in the app has migrated.
 3. **Pre-Bootstrap Dependency Audit:**
    - Before finalizing `pubspec.yaml`, verify plugins against their latest changelog.
@@ -688,6 +692,8 @@ The rules below are the target. The status note above qualifies them: a plugin t
 ## 14. MCP Server Ecosystem & Tool Integrations
 
 Modern AI-assisted development leverages the **Model Context Protocol (MCP)** to allow AI coding agents direct, secure, and typed access to the development environment, tooling, and backend services.
+
+Section 14.2 is the checklist to finish before prompt 1. The servers in 14.1 are the Flutter baseline inside that checklist.
 
 ### 14.1 Standard Recommended MCP Servers for Flutter
 
@@ -744,19 +750,203 @@ Modern AI-assisted development leverages the **Model Context Protocol (MCP)** to
 
 #### 3. Filesystem & Git MCP Server
 - **Capabilities:** Provides structured tree navigation, safe atomic file manipulation, and Git branch/diff analysis to verify no breaking regressions are introduced during refactors.
-- **Package:** This document does not name an npm or pub package for this server. No single official "Filesystem & Git MCP" command was verified on 2026-10-16, so none is invented here. Use the editor's own filesystem and git tools unless a project explicitly adopts a named server.
+- **Package:** This document does not name an npm or pub package for this server. No single official "Filesystem & Git MCP" command was verified on 2026-10-16, and none was verified again on 2026-12-11, so none is invented here. Use the editor's own filesystem and git tools unless a project explicitly adopts a named server.
+
+### 14.2 Project kickoff: tools before code
+
+Finish this checklist before prompt 1 and before the first commit of a new project. Walk it again when an existing project starts a new phase (a new app surface, a backend, or a release train). The record in the project's README or `docs/TOOLING.md` is the list agents follow. Section 15 is the dependency bootstrap that comes after this list.
+
+Use the newest stable tool at project start. Skip pre-releases, except the Remix case in section 4.7, which the app README names with an exact version. Re-check versions on the day the project or the phase starts. The numbers in this document are examples from 2026-12-11.
+
+#### 14.2.1 Checklist
+
+1. **Editors.** Name the editors that will touch the repo. For this stack that is Antigravity and Cursor.
+2. **MCP servers.** Turn on the servers in the table below for this project type. Commit the config. Leave secrets out of git.
+3. **Skills.** Install the official Flutter and Dart skills for a Flutter project, and the Serverpod skills for a Serverpod project.
+4. **Rules.** Point both editors at this guidelines file and at the project's `AGENTS.md`.
+5. **Models.** Pick the models in section 14.2.5 and write the exact names the editor shows.
+6. **Record.** Fill the kickoff record and commit it.
+7. **Prove it.** In each editor, ask the agent to list the MCP tools, skills, and rules it can see. Fix a missing server before prompt 1.
+
+#### 14.2.2 Where the config lives
+
+Commit project config. The committed project file is the record other machines and agents see. A token lives in the environment or in the editor's secret prompt.
+
+| | Cursor | Antigravity |
+| :--- | :--- | :--- |
+| Project MCP | `.cursor/mcp.json` (`mcpServers`) | `.agents/mcp_config.json` for the workspace. Serverpod's own pair also uses the plugin files in section 14.2.3. |
+| Global MCP | `~/.cursor/mcp.json` | `~/.gemini/config/mcp_config.json` (manage with `/mcp` in the CLI) |
+| Rules that point at these guidelines | `.cursor/rules/*.mdc`. Cursor ignores a plain `.md` file in that folder. Also keep a root `AGENTS.md`. | Root `AGENTS.md` (always on, no frontmatter). Optional `.agents/rules/*.md`. Antigravity loads those only when the file starts with a `trigger` frontmatter (`always_on`, `model_decision`, `glob`, or `manual`). |
+| Skills | The Dart and Flutter Cursor plugin, plus any skill folder that plugin installs | `.agents/skills/<name>/SKILL.md`, plugins under `.agents/plugins/<name>/`, and the Dart and Flutter plugin |
+
+Antigravity reads `AGENTS.md` and `GEMINI.md` from the workspace and from parent folders up to the repo root. It skips rules in a subfolder below the workspace. A remote HTTP server uses `url` in Cursor's `.cursor/mcp.json`. Antigravity's Developer Knowledge samples use `serverUrl` for that kind of endpoint. A plugin `mcp_config.json` accepts `url` or `serverUrl`. Stdio servers use `command` and `args` in both editors.
+
+Cursor expands `${env:NAME}` in `mcp.json` from the environment. Antigravity plugin config expands `${NAME}` when that name is declared under the server's `variables`, and the app prompts for the value. Write the placeholder. Leave the token out of the file.
+
+Sources: [Antigravity rules](https://antigravity.google/docs/rules), [Antigravity customization](https://antigravity.google/docs/customization-discovery), [Antigravity settings](https://antigravity.google/docs/settings), [Antigravity plugins](https://antigravity.google/docs/build-plugins).
+
+#### 14.2.3 MCP servers
+
+Install the official Dart and Flutter plugin as well as the rows below. In Antigravity: Plugins, search "Dart and Flutter", or `agy plugin install flutter@antigravity-plugins-official`. In Cursor: the Marketplace entry, Customize, or `/add-plugin dart-flutter`. The plugin bundles Flutter and Dart skills, the hot-reload rule, the Flutter Accessibility agent, and a Dart MCP server. Source: [Get started developing with AI](https://docs.flutter.dev/ai/get-started). When that plugin and a committed config both start `dart mcp-server`, leave one of them enabled and say which one in the kickoff record.
+
+| Server | Start | Flutter app | Flutter + Serverpod | Static site |
+| :--- | :--- | :--- | :--- | :--- |
+| Dart and Flutter | `dart mcp-server` | Required | Required | Omit |
+| Serverpod | `serverpod mcp-server` | Omit | Required | Omit |
+| Developer Knowledge | remote HTTPS | Recommended | Recommended | Optional |
+| Context7 | remote HTTPS | Recommended | Recommended | Recommended |
+| GitHub | remote HTTPS | Recommended | Recommended | Recommended |
+| Playwright | `npx @playwright/mcp@latest` | Optional. Recommended when the app ships web. | Optional. Recommended when the Flutter app is web. | Recommended |
+| Firebase | `npx -y firebase-tools@latest mcp` | Required only for a Firebase app. Section 14.1. | Same | Omit |
+
+**Dart and Flutter (official).** Command `dart mcp-server`. Requires Dart 3.9 or later. The Dart 3.14 line in this document satisfies that. The `--experimental-mcp-server` flag is only for Dart older than 3.9. Launch this server with `dart mcp-server`. The pub package `flutter_mcp` is a third-party plugin, and `dart run flutter_mcp` is a different program. Tools cover analyzer diagnostics, symbol resolution, `dart analyze` / `flutter test`, pub, formatting, and runtime inspection of a running app. `dart mcp-server --help` lists categories. Docs: [How Flutter AI tools work](https://docs.flutter.dev/ai/tools), [get started](https://docs.flutter.dev/ai/get-started).
+
+Cursor, committed project config:
+
+```json
+{
+  "mcpServers": {
+    "dart": {
+      "command": "dart",
+      "args": ["mcp-server"]
+    }
+  }
+}
+```
+
+Antigravity workspace file `.agents/mcp_config.json` uses the same `mcpServers` block. The official plugin may already register this server. The kickoff record says which copy is enabled.
+
+**Serverpod (official).** Serverpod ships an official MCP server. It arrived in Serverpod 4.0. The command is `serverpod mcp-server`. Current stable, checked on pub.dev 2026-12-11, is Serverpod 4.2.0 (`serverpod` and `serverpod_cli` on the same version). Pin every `serverpod_*` package and the CLI to that same stable. Serverpod 4.2.0 fixes the MCP server failing to start in Antigravity on a project that `serverpod create` configured.
+
+The bridge talks to a running `serverpod start` session. Start one with `serverpod start`, or with `serverpod runner start` so it stays in the background, before an agent calls the tools. The bridge can stay connected while the session stops and starts. Pass `--server-dir` with the path to the server package (the package whose pubspec depends on `serverpod`) when the repo has more than one package. A single server package is auto-detected from the working directory. In `huubee/dbrsa-registration` that path is `dbrsa_server`.
+
+`serverpod create` writes the MCP files for the editors you select on a new project. On an existing project, register the servers by hand. Running `serverpod create .` there overwrites server and config files. Docs: [serverpod mcp-server](https://docs.serverpod.dev/concepts/cli/commands/mcp-server), [Upgrade to 4.0](https://docs.serverpod.dev/upgrading/upgrade-to-four).
+
+Tools act on that running session. `tail_runner_logs` is the exception: it reads the runner log file when the session is down, so it is the tool that explains a "server is not running" error. `create_migration` and `create_repair_migration` write files only. Their `force` parameter continues past a warning that the change may destroy data. `apply_migrations` takes no parameters and applies every pending migration, including one created with `force`. Approve that call before it runs, and keep `serverpod start` in its default `development` run mode so it hits the development database. The other tools are `hot_reload`, `hot_restart`, `spawn_flutter_app`, `tail_flutter_logs`, `tail_server_logs`, `get_flutter_app_dtd`, and the resource `serverpod://vm-service`.
+
+Cursor `.cursor/mcp.json`. Replace `server` with the server package path (`dbrsa_server` in dbrsa-registration):
+
+```json
+{
+  "mcpServers": {
+    "serverpod": {
+      "command": "serverpod",
+      "args": ["mcp-server", "--server-dir", "server"]
+    },
+    "dart": {
+      "command": "dart",
+      "args": ["mcp-server"]
+    }
+  }
+}
+```
+
+After the file exists, open Customize, click MCPs, and turn on `serverpod` and `dart`.
+
+Antigravity loads this pair from a local plugin. Two files:
+
+`.agents/plugins/serverpod-local/plugin.json`
+
+```json
+{
+  "name": "serverpod-local"
+}
+```
+
+`.agents/plugins/serverpod-local/mcp_config.json`
+
+```json
+{
+  "mcpServers": {
+    "serverpod": {
+      "command": "serverpod",
+      "args": ["mcp-server", "--server-dir", "server"]
+    },
+    "dart-mcp-server": {
+      "command": "dart",
+      "args": ["mcp-server"]
+    }
+  }
+}
+```
+
+Antigravity names the Dart entry `dart-mcp-server` in this file. A plugin prefixes each server key with the plugin name, so the running names are `serverpod-local_serverpod` and `serverpod-local_dart-mcp-server`. `name` in `plugin.json` is the field a local plugin requires. A module project has no runnable server, so it registers only the Dart server.
+
+Put documentation and browser servers in `.agents/mcp_config.json`, outside the Serverpod plugin.
+
+**Developer Knowledge (official, Google).** Remote server `https://developerknowledge.googleapis.com/mcp`. Tools: `search_documents`, `get_documents`, `answer_query`. The corpus includes docs.flutter.dev, dart.dev, Firebase, Android, and Google Cloud. Use it for those official docs. In Antigravity, use the built-in Google credentials (ADC): install from the Developer Knowledge page, or set `serverUrl` with `authProviderType` `google_credentials`, so the file holds no API key. In Cursor, send header `X-Goog-Api-Key` from the environment (`${env:GOOGLE_DEVELOPER_KNOWLEDGE_API_KEY}`). Keep the key out of the URL. Docs: [Developer Knowledge MCP](https://developers.google.com/knowledge/mcp).
+
+**Context7.** Remote server `https://mcp.context7.com/mcp`. In Cursor, header `Authorization: Bearer ${env:CONTEXT7_API_KEY}`. Tools: `resolve-library-id`, then `query-docs`. Use it for third-party library docs (Serverpod, Mix, Riverpod, and the rest) when Developer Knowledge does not index that library. OAuth is `https://mcp.context7.com/mcp/oauth` for a client that speaks MCP OAuth. Docs: [Context7 clients](https://context7.com/docs/resources/all-clients).
+
+**GitHub (official).** Use GitHub's server at `https://api.githubcopilot.com/mcp/`. Cursor is a supported host for that remote server. Prefer the editor's OAuth login so the config file has no token. When a personal access token is required, read it from the environment (`${env:GITHUB_PERSONAL_ACCESS_TOKEN}`). The npm package `@modelcontextprotocol/server-github` is archived. The local image, when a remote URL is unavailable, is `ghcr.io/github/github-mcp-server`. Docs: [github/github-mcp-server](https://github.com/github/github-mcp-server).
+
+**Playwright (official).** Arguments `@playwright/mcp@latest` on `npx`, as on the Playwright site. It drives a browser from the accessibility tree. Recommended for a static site and for a Flutter web app. Optional for a mobile-only Flutter app. On a machine with no display, run the headless image `mcr.microsoft.com/playwright/mcp` (`docker run -i --rm --init --pull=always`). Docs: [Playwright MCP](https://playwright.dev/docs/getting-started-mcp).
+
+**Firebase.** Section 14.1. Required for a Firebase project such as zwitsers_veldschieten. Omit it on every other project, and say so in the kickoff record.
+
+**Filesystem and Git.** Section 14.1. This document still names no package for that row. Use the editor's own file and git tools.
+
+#### 14.2.4 Skills and rules
+
+- **This guidelines file.** The repo's `AGENTS.md` tells the agent to follow `DEVELOPMENT_GUIDELINES.md` (the synced copy) and the project's `GUIDELINES_EXCEPTIONS.md`. Antigravity keeps `AGENTS.md` always on. In Cursor, add an always-apply `.cursor/rules/*.mdc` file that says the same. Cursor's project rules are those `.mdc` files.
+- **Official Flutter and Dart skills and rules.** Required on a Flutter app and on Flutter + Serverpod. Source: [flutter/agent-plugins](https://github.com/flutter/agent-plugins) (skills and `rules/`, including the `.mdc` copies for Cursor) and [dart-lang/skills](https://github.com/dart-lang/skills). The rules directory is the one [How Flutter AI tools work](https://docs.flutter.dev/ai/tools) links. The Cursor and Antigravity plugins install the skills. Copy the `.mdc` rules you want into `.cursor/rules/`. Antigravity's plugin bundles the hot-reload rule.
+- **Serverpod skills.** Required on Flutter + Serverpod. Serverpod 4.0 ships them with the CLI. `serverpod create` writes them for a new project. An existing project follows the skill steps on the [upgrade to 4.0](https://docs.serverpod.dev/upgrading/upgrade-to-four) page. Serverpod 4.2 adds the `serverpod-offline-sync` skill for `database: sync` models. Add that skill when the project uses offline sync.
+- **Static site.** Flutter skills are optional there. The kickoff record still lists Playwright, Context7, and GitHub, plus any site-generator skill the repo actually uses. Section 16 is the build-stamp rule those agents follow.
+
+#### 14.2.5 Models
+
+Record the model name the editor shows, plus the thinking level. Re-check the list when a phase starts. `agy models` prints the identifiers the Antigravity account can run. Leave a greyed-out model unselected.
+
+Checked 2026-12-11 on [Antigravity's model page](https://antigravity.google/docs/models):
+
+- **Day-to-day implementation.** Orchestrator, when the plan includes it. The planner is Gemini 4 Neon (default) or Gemini 4 Carbon. The executor is Gemini 4 Hydrogen (default). The model page calls Orchestrator the fit for feature work, bug fixes, refactors, and multi-file debugging.
+- **Small edits.** Gemini 4 Hydrogen. It is on every plan, and it is the default model on Free, Google AI Plus, and a standard Google AI Pro trial.
+- **One model for the whole task.** Gemini 4 Neon or Gemini 4 Carbon, when the plan includes them, for work that needs the deeper model on every step.
+- **Claude.** Claude Opus 5.5 (thinking) and Claude Sonnet 5.5 (thinking) are on Google AI Ultra, Gemini Enterprise, and paid Google AI Pro that is not a trial. Opus can be an Orchestrator planner. Sonnet can be an executor.
+- **Thinking level.** Medium is the documented default. Use High, or Extra where the model offers it, for architecture and hard debugging, and write that level in the record.
+
+Cursor's model list changes on its own schedule. In Cursor, pick a stable agent model from the picker on kickoff day, write that exact name in the record, and keep preview models off the project default. Use the same split: a stronger model for the phase's hard work, a faster stable model for small edits.
+
+#### 14.2.6 Kickoff record
+
+Put this table in the project README or in `docs/TOOLING.md`. Update the date when a new phase revisits the list.
+
+```markdown
+## Tooling
+
+| Item | Choice | Where | Since |
+| :--- | :--- | :--- | :--- |
+| Editors | Antigravity, Cursor | | YYYY-MM-DD |
+| MCP, Dart | enabled, one server | Cursor `.cursor/mcp.json`; Antigravity plugin or `.agents/mcp_config.json` | YYYY-MM-DD |
+| MCP, Serverpod | enabled or omitted | `--server-dir <path>` | YYYY-MM-DD |
+| MCP, Developer Knowledge | enabled or omitted | ADC in Antigravity; env key in Cursor | YYYY-MM-DD |
+| MCP, Context7 | enabled or omitted | `CONTEXT7_API_KEY` | YYYY-MM-DD |
+| MCP, GitHub | enabled or omitted | OAuth, or `GITHUB_PERSONAL_ACCESS_TOKEN` | YYYY-MM-DD |
+| MCP, Playwright | enabled or omitted | | YYYY-MM-DD |
+| MCP, Firebase | enabled or omitted | Section 14.1 | YYYY-MM-DD |
+| Skills | names | plugin or `.agents/skills/` | YYYY-MM-DD |
+| Rules | `AGENTS.md`, `.cursor/rules`, guidelines version | | YYYY-MM-DD |
+| Model, Antigravity | name and thinking level from `agy models` | | YYYY-MM-DD |
+| Model, Cursor | name from the picker | | YYYY-MM-DD |
+```
+
+#### 14.2.7 Secrets
+
+Committed MCP config contains commands, URLs, and environment variable names. It leaves out API keys, personal access tokens, OAuth client secrets, and passwords. Cursor reads `${env:NAME}`. Antigravity prompts for a plugin `variables` entry. Developer Knowledge on Antigravity uses Google credentials, so that file has no key. Firebase uses `firebase login` on the machine, as in section 14.1.
 
 ---
 
 ## 15. Project Bootstrap & Dependency Blueprint
 
+Complete section 14.2 before the first commit. The blueprint below is what comes after that checklist.
+
 ### 15.1 Standard `pubspec.yaml` Baseline
 
-Pins below were checked against pub.dev and the Flutter 3.47.7 SDK on 2026-10-16. They are a starting baseline, not a freeze. Use the current stable versions, still subject to the package-vetting rules in section 12.1. Re-check pub.dev before locking a new app. An app repo may record a different pin in its local exceptions.
+Pins below were checked against pub.dev and the Flutter 3.50.3 SDK on 2026-12-11. They are examples of the newest stable on that date. A new project takes the newest stable at project start and skips pre-releases, still subject to the package-vetting rules in section 12.1. Re-check pub.dev before locking. An app repo may record a different pin in its local exceptions.
 
-`mix`, `remix`, and `widgetbook` are not in this baseline. Existing apps are not required to add them. Section 4.7 says when a new app adds them, and which versions were current on 2026-11-12. Verify current versions before locking. Do not copy those numbers here.
+`mix`, `remix`, and `widgetbook` are not in this baseline. Existing apps are not required to add them. Section 4.7 says when a new app adds them, and which versions were current on 2026-12-11. Verify current versions before locking.
 
-`riverpod_annotation` and `riverpod_generator` are major 4 beside `flutter_riverpod` 3.4.3. `freezed` 4.0.2 uses `freezed_annotation` 3.1.0. `dual_screen` is omitted because 1.0.4 does not resolve on Dart 3. `gap` 3.0.1 is the latest release and still resolves; it was last published 2023-06-24, so treat it as unmaintained and replace it when a vetted alternative is chosen. `hooks_riverpod` is not in this baseline: its `flutter_hooks` 0.21.3+1 constraint is `sdk: >=2.17.0 <3.0.0`, which does not resolve on Dart 3.13.
+`riverpod_annotation` and `riverpod_generator` are major 4 beside `flutter_riverpod` 3.5.0. `freezed` 4.0.3 pins `freezed_annotation` 3.1.0. `dual_screen` is omitted because 1.0.4 does not resolve on Dart 3. `gap` 3.1.0 (published 2026-11-04) is the current release, so the old "last published 2023-06-24" note on 3.0.1 is retired. `hooks_riverpod` 3.5.0 and `flutter_hooks` 0.21.4 resolve on Dart 3.14, and `hooks_riverpod` 3.5.0 depends on `material_ui`. It stays out of this baseline because the default state tool here is `flutter_riverpod` without `flutter_hooks`. A Flutter + Serverpod app pins every `serverpod_*` package to the same stable. On 2026-12-11 that is 4.2.0. Section 14.2 is the MCP setup.
 
 ```yaml
 name: app_name
@@ -765,8 +955,10 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.13.0
-  flutter: ">=3.47.0"
+  # Newest stable at project start. Example checked 2026-12-11:
+  # Flutter 3.50.3 bundles Dart 3.14.3. Never a pre-release SDK.
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
 
 dependencies:
   flutter:
@@ -774,22 +966,25 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
-  # Standalone design libraries (Flutter 3.47+). A new app imports these
-  # and does not import package:flutter/material.dart or
+  # Standalone design libraries. A new app imports these from the first
+  # commit and does not import package:flutter/material.dart or
   # package:flutter/cupertino.dart. See section 15.2.
-  material_ui: ^1.7.0
-  # cupertino_ui: ^1.1.3
+  # Versions checked on pub.dev 2026-12-11.
+  material_ui: ^1.13.0
+  cupertino_ui: ^1.1.8
 
   # State Management (Select according to PRD: Riverpod / Bloc / BlocSignals)
-  flutter_riverpod: ^3.4.3
-  riverpod_annotation: ^4.0.7
-  # flutter_bloc: ^9.1.1
-  # bloc_signals_flutter: ^1.5.0
+  # flutter_riverpod 3.5.0 depends on material_ui. An existing app that
+  # has not done the section 15.2 move stays on ^3.4.3.
+  flutter_riverpod: ^3.5.0
+  riverpod_annotation: ^4.0.8
+  # flutter_bloc: ^9.1.3  # requires Dart ^3.14.0
+  # bloc_signals_flutter: ^1.6.2
 
   freezed_annotation: ^3.1.0
 
   # Routing & Navigation
-  go_router: ^18.1.0
+  go_router: ^18.2.0
 
   # Networking & Serialization
   dio: ^5.11.1
@@ -801,13 +996,14 @@ dependencies:
   shared_preferences: ^2.5.6
 
   # UI, Icons, Layout & Adaptive Screen Support
-  flutter_svg: ^2.3.0
-  gap: ^3.0.1
-  cached_network_image: ^4.0.4
+  flutter_svg: ^2.6.0
+  gap: ^3.1.0
+  cached_network_image: ^4.1.1
+  # Same constraint as flutter_localizations on the Flutter 3.50.3 tag.
   intl: ^0.20.3
 
   # Logging & Observability
-  talker_flutter: ^5.1.20
+  talker_flutter: ^5.3.0
 
 dev_dependencies:
   flutter_test:
@@ -816,13 +1012,13 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   build_runner: ^2.17.1
-  go_router_builder: ^4.5.0
-  riverpod_generator: ^4.0.9
-  freezed: ^4.0.2
-  json_serializable: ^6.14.1
+  go_router_builder: ^4.5.4
+  riverpod_generator: ^4.0.10
+  freezed: ^4.0.3
+  json_serializable: ^6.15.2
   mocktail: ^1.0.5
-  # bloc_test: ^10.0.0
-  # bloc_signals_test: ^1.0.3
+  # bloc_test: ^10.0.2
+  # bloc_signals_test: ^1.1.1
 
 flutter:
   uses-material-design: true
@@ -835,12 +1031,12 @@ flutter:
 
 ### 15.2 Standalone `material_ui` and `cupertino_ui`
 
-Flutter ships Material and Cupertino as the standalone packages `package:material_ui` and `package:cupertino_ui`. A package that has moved returns `material_ui` types. Those values cannot be assigned to the types from `package:flutter/material.dart`. `flex_color_scheme` 9 returns `ThemeData`, `ThemeExtension`, and `CardThemeData` from `material_ui`. Section 4 names the imports, `dart fix --apply --code=migrate_design_widgets`, and `MaterialUiCompatibilityBridge`. The bridge does not fix a public API that takes or returns an in-framework `ColorScheme`, `TextTheme`, or `ThemeExtension`.
+Flutter ships Material and Cupertino as the standalone packages `package:material_ui` and `package:cupertino_ui`. A package that has moved returns `material_ui` types. Those values cannot be assigned to the types from `package:flutter/material.dart`. `flex_color_scheme` 9 returns `ThemeData`, `ThemeExtension`, and `CardThemeData` from `material_ui`. `flutter_riverpod` 3.5.0, `go_router` 18.x, and `cached_network_image` 4.1.1 also depend on `material_ui` (checked 2026-12-11). Section 4 names the imports, `dart fix --apply --code=migrate_design_widgets`, and `MaterialUiCompatibilityBridge`. The bridge does not fix a public API that takes or returns an in-framework `ColorScheme`, `TextTheme`, or `ThemeExtension`.
 
-Checked on pub.dev 2026-11-28: `flex_color_scheme` 9.0.0 depends on `material_ui` and `cupertino_ui`. Version 8.4.0 does not. `google_fonts` 9.0.0 depends on `material_ui`. Version 8.2.1 does not. Re-check the resolved version before pinning or moving.
+Checked on pub.dev 2026-11-28 and again on 2026-12-11: latest `flex_color_scheme` is still 9.0.0 and depends on `material_ui` and `cupertino_ui`. Version 8.4.0 does not. Latest `google_fonts` is still 9.0.0 and depends on `material_ui`. Version 8.2.1 does not. Re-check the resolved version before pinning or moving.
 
-- **New apps.** Import `package:material_ui/material_ui.dart` and `package:cupertino_ui/cupertino_ui.dart` from the first commit. Do not import `package:flutter/material.dart` or `package:flutter/cupertino.dart`.
-- **Existing apps.** Move in one planned change: its own branch and pull request. Do not mix that change with a feature or a release. Make the move together with a large refactor or a backend migration, or after one. Run the stale-test audit in section 10.4 before that change. Prefer `dart fix --apply --code=migrate_design_widgets` when that fix covers the imports.
+- **New apps.** Import `package:material_ui/material_ui.dart` and `package:cupertino_ui/cupertino_ui.dart` from the first commit. Leave `package:flutter/material.dart` and `package:flutter/cupertino.dart` out of the app. `flutter create` on Flutter 3.50 already imports `package:material_ui` ([What's new in Flutter 3.50](https://flutter.dev/blog/whats-new-in-flutter-3-50)). Keep that import.
+- **Existing apps.** Move in one planned change: its own branch and pull request. Keep that change separate from a feature or a release. Make the move together with a large refactor or a backend migration, or after one. Run the stale-test audit in section 10.4 before that change. Run `dart fix --apply --code=migrate_design_widgets`. That code exists: it is the data-driven fix documented in the `material_ui` package README and on the Flutter migration page (checked 2026-12-11).
 - **Until the move.** Pin a package whose new major requires `material_ui`. Record the pin and the reason in a comment in `pubspec.yaml`.
 
 ```yaml
@@ -857,13 +1053,90 @@ flex_color_scheme: ^8.4.0
 
 Do not import `dart:html` or `package:js` in code that must compile to Wasm. Use `package:web` and `dart:js_interop`. `flutter build web` without `--wasm` still runs a Wasm dry run and prints incompatibilities as warnings.
 
-Wasm deferred loading (`--enable-wasm-deferred-loading`) is experimental and is planned for the Flutter 3.50 stable. It is not available as a stable flag on 3.47.
+Wasm deferred loading is available from Flutter 3.50 as an opt-in flag: `flutter build web --wasm --enable-wasm-deferred-loading`. A Wasm build leaves deferred loading off unless that flag is set. Checked on the [Flutter Wasm page](https://docs.flutter.dev/platform-integration/web/wasm) (page updated 2026-11-30; the docs reflect Flutter 3.50).
 
 Browser limits, from the Flutter Wasm page: Chromium supports WasmGC. Firefox and Safari have known renderer bugs that block Flutter's Wasm renderer. No browser on iOS can run a Flutter Wasm build, because every iOS browser uses WebKit. Those clients get the JavaScript fallback.
 
 ---
 
-## 16. Project-specific exceptions
+## 16. Static websites: build version stamp
+
+Every static site (Eleventy, Astro, and later ones) stamps the build so Hubèrt can confirm, after SFTP upload, that the new files are actually online. Apply this spec in the site repo. Do not invent extra fields or a visible version widget.
+
+### 16.1 Build data
+
+At build time, write `/version.json` in the output root (`dist/`, `_site/`, or whatever this repo uses):
+
+```json
+{
+  "site": "<domain>",
+  "version": "<package.json version>",
+  "commit": "<git short sha>",
+  "dirty": true,
+  "builtAt": "2026-12-05T16:40:12+01:00"
+}
+```
+
+- `commit` is `git rev-parse --short HEAD`. `dirty` is `true` when there are uncommitted changes. If git is not available, set `commit` to `"unknown"` and do not fail the build.
+- `builtAt` is ISO 8601 in `Europe/Amsterdam` with the offset (example above).
+- Read the values once in a single build-data module (Eleventy `src/_data/build.js`, or the Astro equivalent). Do not hard-code them in templates.
+
+### 16.2 Head meta
+
+Put the same info in every page's `<head>`:
+
+```html
+<meta name="build-version" content="<version>+<commit> <builtAt>">
+```
+
+Do not show it on the page by default. A tiny muted footer line is allowed only when the site already has a footer meta area. Use the site's own tokens and l10n for any visible text. Do not hard-code strings or colours.
+
+### 16.3 Cache
+
+`version.json` must not be cached. If the repo ships an `.htaccess`, add this under `mod_headers`:
+
+```apache
+<Files "version.json">
+  Header set Cache-Control "no-store"
+</Files>
+```
+
+Otherwise put that snippet in the deploy docs. Never edit a live server's `.htaccess`. Changes stay in the repo.
+
+### 16.4 Version bump
+
+Add an npm script `version:bump`, or document `npm version patch --no-git-tag-version`, so Hubèrt can raise the version before a release. Keep the existing `package.json` version and start from it.
+
+### 16.5 Check that a deploy is live
+
+Add a short beginner-friendly "Check that a deploy is live" section to the README or DEPLOY docs. After upload, open `https://<domain>/version.json` and compare it with the local git short SHA.
+
+On the Windows MSI, PowerShell:
+
+```powershell
+(Invoke-RestMethod https://<domain>/version.json)
+```
+
+Then compare the `commit` field with:
+
+```powershell
+git rev-parse --short HEAD
+```
+
+They must match (and `dirty` should be `false` for a release). If the JSON is old, the upload did not replace the live files.
+
+### 16.6 Tests and process
+
+- Tests must check that the build writes `version.json` with keys `site`, `version`, `commit`, `dirty`, and `builtAt`, and that the `build-version` meta tag is present. Use the repo's existing test setup. If it has none, add a minimal `node:test` script. Do not add a heavy test runner. Name the tests in the pull request description.
+- Feature branch plus pull request to `main`. Never push to `main`.
+- No new GitHub Actions.
+- Keep files small (about 250 lines max). Section 1.1 is the file-size target.
+- Stable dependency releases only. No new deps unless truly needed.
+- Run the build locally and paste the produced `version.json` into the pull request description.
+
+---
+
+## 17. Project-specific exceptions
 
 Each app repo keeps its own exceptions in its local copy of this file, or in a `GUIDELINES_EXCEPTIONS.md` next to that copy. Where those exceptions conflict with the general rules above, the app's exceptions win for that repo only.
 
